@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mis Propiedades">
+<title>Mis Propiedades</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f5f0;--bg2:#fff;--bg3:#ebebea;
+  --text:#1a1a18;--text2:#5f5e5a;--text3:#a0a09a;
+  --border:rgba(0,0,0,0.1);--border2:rgba(0,0,0,0.18);
+  --blue:#1a5fb4;--blue-l:#e8f0fc;
+  --green:#1d7a4e;--green-l:#e4f5ec;
+  --amber:#c47d0a;--amber-l:#fdf3de;
+  --red:#c94a2a;--red-l:#faece7;
+  --r-md:10px;--r-lg:14px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);-webkit-tap-highlight-color:transparent}
+.app{max-width:430px;margin:0 auto;min-height:100dvh;background:var(--bg);padding-bottom:72px}
+.topbar{background:var(--bg2);border-bottom:0.5px solid var(--border);padding:14px 18px 10px;position:sticky;top:0;z-index:10}
+.topbar-title{font-size:17px;font-weight:600;color:var(--text)}
+.topbar-sub{font-size:11px;color:var(--text3);margin-top:1px}
+.screen{display:none;padding:14px 14px 0}
+.screen.active{display:block}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--bg2);border-top:0.5px solid var(--border);display:flex;z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+.nb{flex:1;padding:9px 2px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;border:none;background:none;cursor:pointer;color:var(--text3);font-size:9.5px;font-family:inherit;transition:color 0.12s}
+.nb.active{color:var(--blue)}
+.nb svg{width:20px;height:20px}
+.card{background:var(--bg2);border-radius:var(--r-lg);border:0.5px solid var(--border);padding:15px;margin-bottom:11px}
+.card-title{font-size:10.5px;font-weight:600;color:var(--text3);letter-spacing:0.07em;margin-bottom:13px;text-transform:uppercase}
+.prop-options{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.prop-opt{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:12px;border:1.5px solid var(--border2);background:var(--bg2);cursor:pointer;transition:all 0.15s;font-family:inherit;text-align:left}
+.prop-opt.sel-gt{background:var(--blue-l);border-color:var(--blue)}
+.prop-opt.sel-bq{background:var(--green-l);border-color:var(--green)}
+.prop-opt.sel-yo{background:var(--amber-l);border-color:var(--amber)}
+.prop-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.prop-opt-name{font-size:14px;font-weight:500;color:var(--text);flex:1}
+.prop-opt-check{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--border2);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.prop-opt.sel-gt .prop-opt-check{background:var(--blue);border-color:var(--blue)}
+.prop-opt.sel-bq .prop-opt-check{background:var(--green);border-color:var(--green)}
+.prop-opt.sel-yo .prop-opt-check{background:var(--amber);border-color:var(--amber)}
+.field-label{font-size:12px;font-weight:500;color:var(--text2);margin-bottom:6px;margin-top:14px}
+select,input[type=number],input[type=date]{width:100%;padding:11px 13px;border-radius:var(--r-md);border:0.5px solid var(--border2);background:var(--bg3);color:var(--text);font-size:15px;font-family:inherit;-webkit-appearance:none;appearance:none}
+.btn-add{width:100%;margin-top:20px;padding:14px;border-radius:12px;background:var(--blue);color:#fff;border:none;font-size:16px;font-weight:600;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-add:active{opacity:0.85}
+
+/* backup card */
+.backup-card{background:var(--bg2);border-radius:var(--r-lg);border:0.5px solid var(--border);padding:15px;margin-bottom:11px}
+.backup-title{font-size:10.5px;font-weight:600;color:var(--text3);letter-spacing:0.07em;margin-bottom:4px;text-transform:uppercase}
+.backup-sub{font-size:12px;color:var(--text3);margin-bottom:13px;line-height:1.5}
+.backup-btns{display:flex;flex-direction:column;gap:8px}
+.btn-export{width:100%;padding:12px;border-radius:11px;background:var(--green-l);color:var(--green);border:1.5px solid var(--green);font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
+.btn-export:active{opacity:0.85}
+.btn-import{width:100%;padding:12px;border-radius:11px;background:var(--bg3);color:var(--text2);border:1.5px solid var(--border2);font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
+.btn-import:active{opacity:0.85}
+.btn-danger{width:100%;padding:12px;border-radius:11px;background:var(--red-l);color:var(--red);border:1.5px solid var(--red);font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;margin-top:4px}
+.btn-danger:active{opacity:0.85}
+.import-info{font-size:11.5px;color:var(--text3);margin-top:8px;line-height:1.5;padding:10px 12px;background:var(--blue-l);border-radius:var(--r-md);color:#0c447c}
+#file-input{display:none}
+.stat-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:0.5px solid var(--border)}
+.stat-row:last-child{border-bottom:none}
+.stat-label{font-size:13px;color:var(--text2)}
+.stat-val{font-size:13px;font-weight:600;color:var(--text)}
+
+.dash-filters{display:flex;gap:7px;margin-bottom:12px;flex-wrap:wrap}
+.df{padding:7px 13px;border-radius:16px;border:0.5px solid var(--border2);background:var(--bg2);font-size:12px;font-family:inherit;cursor:pointer;color:var(--text2);display:flex;align-items:center;gap:5px}
+.df.act-all{background:var(--blue);color:#fff;border-color:var(--blue)}
+.df.act-gt{background:var(--blue-l);color:var(--blue);border-color:var(--blue)}
+.df.act-bq{background:var(--green-l);color:var(--green);border-color:var(--green)}
+.df.act-yo{background:var(--amber-l);color:var(--amber);border-color:var(--amber)}
+.df-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.mini-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:11px}
+.mini-card{background:var(--bg2);border-radius:12px;border:0.5px solid var(--border);padding:12px 13px}
+.mini-lab{font-size:10.5px;color:var(--text3);margin-bottom:3px}
+.mini-val{font-size:16px;font-weight:600;color:var(--text)}
+.var-row{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:10px;background:var(--bg3);margin-bottom:8px}
+.var-row:last-child{margin-bottom:0}
+.var-badge{font-size:11px;font-weight:600;padding:3px 9px;border-radius:8px}
+.var-up{background:var(--amber-l);color:#854f0b}
+.var-down{background:var(--green-l);color:#0f6e56}
+.var-flat{background:var(--bg3);color:var(--text3)}
+.top3-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--bg3);margin-bottom:8px}
+.top3-item:last-child{margin-bottom:0}
+.avg-row{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.avg-row:last-child{margin-bottom:0}
+.avg-track{flex:1;height:7px;background:var(--bg3);border-radius:4px;overflow:hidden}
+.avg-fill{height:100%;border-radius:4px}
+.filter-bar{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;margin-bottom:11px;scrollbar-width:none}
+.filter-bar::-webkit-scrollbar{display:none}
+.fc{padding:7px 15px;border-radius:16px;border:0.5px solid var(--border2);background:var(--bg2);font-size:13px;font-family:inherit;cursor:pointer;color:var(--text2);white-space:nowrap}
+.fc.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.reg-row{display:flex;align-items:center;padding:12px 0;border-bottom:0.5px solid var(--border)}
+.reg-row:last-child{border-bottom:none}
+.reg-info{flex:1;min-width:0}
+.reg-prop{font-size:10.5px;color:var(--text3)}
+.reg-cuenta{font-size:14px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reg-fecha{font-size:11px;color:var(--text3);margin-top:1px}
+.search-wrap{position:relative;margin-bottom:11px}
+.search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text3);width:15px;height:15px;pointer-events:none}
+.search-inp{width:100%;padding:10px 13px 10px 34px;border-radius:var(--r-md);border:0.5px solid var(--border2);background:var(--bg3);color:var(--text);font-size:14px;font-family:inherit}
+.chart-wrap{position:relative;width:100%}
+.month-row{margin-bottom:12px}
+.month-row select{font-size:14px}
+.ctrl-label{font-size:11px;font-weight:500;color:var(--text3);margin-bottom:8px;margin-top:13px;letter-spacing:0.03em;text-transform:uppercase}
+.ctrl-label:first-of-type{margin-top:0}
+.line-props{display:flex;flex-direction:column;gap:7px}
+.lp{display:flex;align-items:center;gap:10px;padding:10px 13px;border-radius:11px;border:1.5px solid var(--border);background:var(--bg3);cursor:pointer;font-family:inherit;transition:all 0.14s;opacity:0.4}
+.lp.on{opacity:1;border-width:2px}
+.lp.on-gt{background:var(--blue-l);border-color:var(--blue)}
+.lp.on-bq{background:var(--green-l);border-color:var(--green)}
+.lp.on-yo{background:var(--amber-l);border-color:var(--amber)}
+.lp-name{font-size:13px;font-weight:500;color:var(--text);flex:1;text-align:left}
+.lp-check{width:17px;height:17px;border-radius:50%;border:1.5px solid var(--border2);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.lp.on-gt .lp-check{background:var(--blue);border-color:var(--blue)}
+.lp.on-bq .lp-check{background:var(--green);border-color:var(--green)}
+.lp.on-yo .lp-check{background:var(--amber);border-color:var(--amber)}
+.cuenta-scroll{display:flex;flex-wrap:wrap;gap:7px}
+.cs-chip{padding:7px 13px;border-radius:14px;border:1.5px solid var(--border);background:var(--bg3);font-size:12px;font-family:inherit;cursor:pointer;color:var(--text3);transition:all 0.14s;opacity:0.5}
+.cs-chip.on{background:var(--blue);border-color:var(--blue);color:#fff;opacity:1;font-weight:500}
+.line-legend{display:flex;flex-direction:column;gap:4px;margin-top:13px;padding-top:13px;border-top:0.5px solid var(--border)}
+.divider{height:0.5px;background:var(--border);margin:12px 0}
+.listado-item{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:0.5px solid var(--border)}
+.listado-item:last-child{border-bottom:none}
+.empty{text-align:center;color:var(--text3);font-size:13px;padding:30px 0}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#1a3a6b;color:#fff;padding:10px 22px;border-radius:12px;font-size:13px;font-weight:500;z-index:100;opacity:0;transition:opacity 0.2s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="topbar-title" id="topbar-title">Agregar pago</div>
+    <div class="topbar-sub" id="topbar-sub">Registrá un nuevo gasto</div>
+  </div>
+
+  <!-- AGREGAR -->
+  <div id="s-add" class="screen active">
+    <div style="height:10px"></div>
+    <div class="card">
+      <div class="card-title">Propiedad</div>
+      <div class="prop-options">
+        <button class="prop-opt" data-prop="Garden Tower" data-cls="sel-gt" onclick="selProp(this)">
+          <div class="prop-dot" style="background:#1a5fb4"></div>
+          <div class="prop-opt-name">🏖️ Garden Tower</div>
+          <div class="prop-opt-check"><svg width="10" height="10" fill="none" stroke="white" stroke-width="2.5" viewBox="0 0 24 24" style="display:none"><polyline points="20 6 9 17 4 12"/></svg></div>
+        </button>
+        <button class="prop-opt" data-prop="Bequem" data-cls="sel-bq" onclick="selProp(this)">
+          <div class="prop-dot" style="background:#1d7a4e"></div>
+          <div class="prop-opt-name">🏢 Bequem</div>
+          <div class="prop-opt-check"><svg width="10" height="10" fill="none" stroke="white" stroke-width="2.5" viewBox="0 0 24 24" style="display:none"><polyline points="20 6 9 17 4 12"/></svg></div>
+        </button>
+        <button class="prop-opt" data-prop="Young" data-cls="sel-yo" onclick="selProp(this)">
+          <div class="prop-dot" style="background:#c47d0a"></div>
+          <div class="prop-opt-name">🏠 Young</div>
+          <div class="prop-opt-check"><svg width="10" height="10" fill="none" stroke="white" stroke-width="2.5" viewBox="0 0 24 24" style="display:none"><polyline points="20 6 9 17 4 12"/></svg></div>
+        </button>
+      </div>
+      <div class="field-label">Cuenta a pagar</div>
+      <select id="a-cuenta">
+        <option value="">Seleccionar cuenta...</option>
+        <option>UTE</option><option>ANTEL</option><option>CONECTA</option>
+        <option>GASTOS COMUNES</option><option>LIMPIEZA</option><option>MANTENIMIENTO</option>
+        <option>TRIBUTOS DOMICILIARIOS</option><option>CONTRIBUCION INMOBILIARIA</option>
+        <option>IMPUESTO DE PRIMARIA</option><option>OTROS</option>
+      </select>
+      <div class="field-label">Monto ($)</div>
+      <input type="number" id="a-monto" placeholder="Ej: 1500" min="0" inputmode="decimal">
+      <div class="field-label">Fecha</div>
+      <input type="date" id="a-fecha">
+      <button class="btn-add" onclick="addReg()">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        Registrar pago
+      </button>
+    </div>
+  </div>
+
+  <!-- LISTADO -->
+  <div id="s-list" class="screen">
+    <div style="height:10px"></div>
+    <div class="card"><div class="card-title">Propiedades</div><div id="list-props"></div></div>
+    <div class="card"><div class="card-title">Tipos de cuenta</div><div id="list-cuentas"></div></div>
+
+    <!-- BACKUP -->
+    <div class="backup-card">
+      <div class="backup-title">Respaldo de datos</div>
+      <div class="backup-sub">Exportá los datos como CSV para guardarlos en Google Drive o como respaldo. Para recuperarlos, importá el mismo archivo.</div>
+      <div class="backup-btns">
+        <button class="btn-export" onclick="exportCSV()">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Exportar CSV
+        </button>
+        <button class="btn-import" onclick="document.getElementById('file-input').click()">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Importar CSV
+        </button>
+        <input type="file" id="file-input" accept=".csv" onchange="importCSV(this)">
+        <div class="import-info">Al importar, los datos del CSV se <strong>suman</strong> a los existentes. Si querés reemplazar todo, primero borrá los datos actuales.</div>
+        <button class="btn-danger" onclick="borrarTodo()">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+          Borrar todos los datos
+        </button>
+      </div>
+    </div>
+
+    <!-- ESTADÍSTICAS -->
+    <div class="card">
+      <div class="card-title">Estadísticas generales</div>
+      <div id="stats-general"></div>
+    </div>
+  </div>
+
+  <!-- REGISTROS -->
+  <div id="s-reg" class="screen">
+    <div style="height:10px"></div>
+    <div class="search-wrap">
+      <svg class="search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="search-inp" placeholder="Buscar..." id="srch" oninput="renderRegs()">
+    </div>
+    <div class="filter-bar">
+      <button class="fc active" data-f="all" onclick="setFilt(this)">Todas</button>
+      <button class="fc" data-f="Garden Tower" onclick="setFilt(this)">🏖️ Garden Tower</button>
+      <button class="fc" data-f="Bequem" onclick="setFilt(this)">🏢 Bequem</button>
+      <button class="fc" data-f="Young" onclick="setFilt(this)">🏠 Young</button>
+    </div>
+    <div class="card" id="reg-list"></div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="s-dash" class="screen">
+    <div style="height:10px"></div>
+    <div class="month-row"><select id="d-month" onchange="renderDash()"></select></div>
+    <div class="dash-filters">
+      <button class="df act-all" data-dp="all" onclick="setDashProp(this)">Todas</button>
+      <button class="df" data-dp="Garden Tower" data-act="act-gt" onclick="setDashProp(this)"><div class="df-dot" style="background:#1a5fb4"></div>Garden Tower</button>
+      <button class="df" data-dp="Bequem" data-act="act-bq" onclick="setDashProp(this)"><div class="df-dot" style="background:#1d7a4e"></div>Bequem</button>
+      <button class="df" data-dp="Young" data-act="act-yo" onclick="setDashProp(this)"><div class="df-dot" style="background:#c47d0a"></div>Young</button>
+    </div>
+    <div class="card" style="text-align:center;padding:20px 15px 18px">
+      <div style="font-size:36px;font-weight:700;color:var(--text);letter-spacing:-0.02em" id="d-total">$0</div>
+      <div style="font-size:12px;color:var(--text3);margin-top:4px" id="d-label">Total del mes</div>
+      <div style="display:inline-block;margin-top:9px;font-size:11px;padding:3px 11px;border-radius:10px;background:var(--blue-l);color:var(--blue);font-weight:500" id="d-count">0 pagos</div>
+    </div>
+    <div class="mini-grid" id="d-mini"></div>
+    <div class="card"><div class="card-title">Variación vs mes anterior</div><div id="d-variacion"></div></div>
+    <div class="card"><div class="card-title">Top 3 gastos del mes</div><div id="d-top3"></div></div>
+    <div class="card"><div class="card-title">Promedio mensual por propiedad</div><div id="d-avg"></div></div>
+    <div class="card">
+      <div class="card-title">Distribución por tipo de cuenta</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="c-donut"></canvas></div>
+      <div id="l-donut" style="display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Evolución mensual</div>
+      <div class="chart-wrap" style="height:180px"><canvas id="c-evol"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Comparativa por propiedad</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="c-stack"></canvas></div>
+      <div id="l-stack" style="display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Evolución de cuenta por propiedad</div>
+      <div class="ctrl-label">Propiedades</div>
+      <div class="line-props">
+        <button class="lp on on-gt" data-lp="Garden Tower" data-lcls="on-gt" onclick="toggleLineProp(this)">
+          <div class="prop-dot" style="background:#1a5fb4"></div>
+          <span class="lp-name">🏖️ Garden Tower</span>
+          <div class="lp-check"><svg width="9" height="9" fill="none" stroke="white" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+        </button>
+        <button class="lp on on-bq" data-lp="Bequem" data-lcls="on-bq" onclick="toggleLineProp(this)">
+          <div class="prop-dot" style="background:#1d7a4e"></div>
+          <span class="lp-name">🏢 Bequem</span>
+          <div class="lp-check"><svg width="9" height="9" fill="none" stroke="white" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+        </button>
+        <button class="lp on on-yo" data-lp="Young" data-lcls="on-yo" onclick="toggleLineProp(this)">
+          <div class="prop-dot" style="background:#c47d0a"></div>
+          <span class="lp-name">🏠 Young</span>
+          <div class="lp-check"><svg width="9" height="9" fill="none" stroke="white" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+        </button>
+      </div>
+      <div class="divider"></div>
+      <div class="ctrl-label">Cuenta — seleccioná una o más</div>
+      <div class="cuenta-scroll" id="line-cuentas"></div>
+      <div class="chart-wrap" style="height:210px;margin-top:14px"><canvas id="c-line"></canvas></div>
+      <div class="line-legend" id="line-legend"></div>
+    </div>
+    <div style="height:8px"></div>
+  </div>
+
+  <nav class="nav">
+    <button class="nb active" onclick="go('add',this,'Agregar pago','Registrá un nuevo gasto')">
+      <svg fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>Agregar
+    </button>
+    <button class="nb" onclick="go('list',this,'Listado','Cuentas y respaldo')">
+      <svg fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1.2"/><circle cx="4" cy="12" r="1.2"/><circle cx="4" cy="18" r="1.2"/></svg>Listado
+    </button>
+    <button class="nb" onclick="go('reg',this,'Registros','Historial de pagos')">
+      <svg fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="12" y2="17"/></svg>Registros
+    </button>
+    <button class="nb" onclick="go('dash',this,'Dashboard','Visualizaciones y análisis')">
+      <svg fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Dashboard
+    </button>
+  </nav>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const PROP_C={'Garden Tower':'#1a5fb4','Bequem':'#1d7a4e','Young':'#c47d0a'};
+const PROP_CL={'Garden Tower':'#b5cef4','Bequem':'#9fe1cb','Young':'#fac775'};
+const CUENTAS_C=['#1a5fb4','#1d7a4e','#c47d0a','#c94a2a','#7f77dd','#0d7a6e','#d4537e','#639922','#888780','#5a3e9e'];
+const PROPS=['Garden Tower','Bequem','Young'];
+const TODAS_CUENTAS=['UTE','ANTEL','CONECTA','GASTOS COMUNES','LIMPIEZA','MANTENIMIENTO','TRIBUTOS DOMICILIARIOS','CONTRIBUCION INMOBILIARIA','IMPUESTO DE PRIMARIA','OTROS'];
+const DASH_PATS=[[],[6,3],[2,3],[6,3,2,3]];
+
+let recs=JSON.parse(localStorage.getItem('cp_recs')||'[]');
+let selPropVal=null,regFilt='all',dashProp='all';
+let lineProps=new Set(['Garden Tower','Bequem','Young']);
+let selCuentas=new Set(['GASTOS COMUNES']);
+let charts={};
+
+function save(){localStorage.setItem('cp_recs',JSON.stringify(recs))}
+function propEmoji(p){return p==='Garden Tower'?'🏖️':p==='Bequem'?'🏢':'🏠'}
+function fmtFecha(f){const[y,m,d]=f.split('-');return`${d}/${m}/${y}`}
+function fmtMes(m){const[y,mo]=m.split('-');const n=new Date(+y,+mo-1).toLocaleString('es',{month:'long',year:'numeric'});return n.charAt(0).toUpperCase()+n.slice(1)}
+function prevMonth(m){const[y,mo]=m.split('-');const d=new Date(+y,+mo-1,1);d.setMonth(d.getMonth()-1);return d.toISOString().slice(0,7)}
+function fprop(data){return dashProp==='all'?data:data.filter(r=>r.propiedad===dashProp)}
+function dc(id){if(charts[id]){charts[id].destroy();charts[id]=null}}
+
+// ── EXPORT CSV ──────────────────────────────────────────────
+function exportCSV(){
+  if(!recs.length){toast('No hay datos para exportar');return}
+  const header='id,propiedad,cuenta,monto,fecha';
+  const rows=recs.map(r=>`${r.id},"${r.propiedad}","${r.cuenta}",${r.monto},${r.fecha}`);
+  const csv=[header,...rows].join('\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  const today=new Date().toISOString().slice(0,10);
+  a.href=url;
+  a.download=`propiedades_${today}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast(`CSV exportado (${recs.length} registros)`);
+}
+
+// ── IMPORT CSV ──────────────────────────────────────────────
+function importCSV(input){
+  const file=input.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const lines=e.target.result.trim().split('\n');
+      if(lines.length<2){toast('El archivo está vacío');return}
+      const existingIds=new Set(recs.map(r=>r.id));
+      let added=0,skipped=0;
+      for(let i=1;i<lines.length;i++){
+        const cols=lines[i].match(/(".*?"|[^,]+)(?=,|$)/g);
+        if(!cols||cols.length<5)continue;
+        const id=parseInt(cols[0]);
+        const propiedad=cols[1].replace(/"/g,'').trim();
+        const cuenta=cols[2].replace(/"/g,'').trim();
+        const monto=parseFloat(cols[3]);
+        const fecha=cols[4].trim();
+        if(!propiedad||!cuenta||isNaN(monto)||!fecha)continue;
+        if(existingIds.has(id)){skipped++;continue;}
+        recs.unshift({id:id||Date.now()+i,propiedad,cuenta,monto,fecha});
+        existingIds.add(id);
+        added++;
+      }
+      recs.sort((a,b)=>b.fecha.localeCompare(a.fecha));
+      save();
+      toast(`${added} registros importados${skipped?`, ${skipped} duplicados omitidos`:''}`);
+    }catch(err){toast('Error al leer el archivo');}
+    input.value='';
+  };
+  reader.readAsText(file);
+}
+
+// ── BORRAR TODO ─────────────────────────────────────────────
+function borrarTodo(){
+  if(!confirm('¿Segura que querés borrar todos los datos? Esta acción no se puede deshacer.'))return;
+  recs=[];save();toast('Datos eliminados');
+  renderList();
+}
+
+function selProp(el){
+  document.querySelectorAll('.prop-opt').forEach(p=>{p.className='prop-opt';p.querySelector('svg').style.display='none';});
+  el.classList.add(el.dataset.cls);el.querySelector('svg').style.display='block';
+  selPropVal=el.dataset.prop;
+}
+
+function go(sc,btn,title,sub){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
+  document.getElementById('s-'+sc).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('topbar-title').textContent=title;
+  document.getElementById('topbar-sub').textContent=sub;
+  if(sc==='reg')renderRegs();
+  if(sc==='list')renderList();
+  if(sc==='dash'){initMonths();buildLineCuentas();renderDash();}
+}
+
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500)}
+
+function addReg(){
+  if(!selPropVal){toast('Seleccioná una propiedad');return}
+  const cuenta=document.getElementById('a-cuenta').value;
+  if(!cuenta){toast('Seleccioná una cuenta');return}
+  const monto=parseFloat(document.getElementById('a-monto').value);
+  if(!monto||monto<=0){toast('Ingresá un monto válido');return}
+  const fecha=document.getElementById('a-fecha').value;
+  if(!fecha){toast('Seleccioná una fecha');return}
+  recs.unshift({id:Date.now(),propiedad:selPropVal,cuenta,monto,fecha});
+  save();toast('Pago registrado ✓');
+  document.getElementById('a-cuenta').value='';
+  document.getElementById('a-monto').value='';
+  document.querySelectorAll('.prop-opt').forEach(p=>{p.className='prop-opt';p.querySelector('svg').style.display='none';});
+  selPropVal=null;
+}
+
+function setFilt(el){document.querySelectorAll('.fc').forEach(f=>f.classList.remove('active'));el.classList.add('active');regFilt=el.dataset.f;renderRegs()}
+function setDashProp(el){document.querySelectorAll('.df').forEach(f=>f.className='df');el.classList.add(el.dataset.act||'act-all');dashProp=el.dataset.dp;renderDash();}
+
+function toggleLineProp(el){
+  const p=el.dataset.lp;
+  if(lineProps.has(p)){if(lineProps.size===1)return;lineProps.delete(p);el.classList.remove('on',el.dataset.lcls);}
+  else{lineProps.add(p);el.classList.add('on',el.dataset.lcls);}
+  renderLine();
+}
+
+function buildLineCuentas(){
+  const used=[...new Set(recs.map(r=>r.cuenta))];
+  const chips=TODAS_CUENTAS.filter(c=>used.includes(c));
+  if(!chips.length){document.getElementById('line-cuentas').innerHTML='<span style="font-size:12px;color:var(--text3)">Sin datos aún</span>';return}
+  if(![...selCuentas].some(c=>chips.includes(c)))selCuentas=new Set([chips[0]]);
+  document.getElementById('line-cuentas').innerHTML=chips.map(c=>`<button class="cs-chip${selCuentas.has(c)?' on':''}" onclick="toggleCuenta('${c}',this)">${c}</button>`).join('');
+}
+
+function toggleCuenta(c,el){
+  if(selCuentas.has(c)){if(selCuentas.size===1)return;selCuentas.delete(c);el.classList.remove('on');}
+  else{selCuentas.add(c);el.classList.add('on');}
+  renderLine();
+}
+
+function renderRegs(){
+  const q=document.getElementById('srch').value.toLowerCase();
+  let data=recs.filter(r=>(regFilt==='all'||r.propiedad===regFilt)&&(!q||r.cuenta.toLowerCase().includes(q)||r.propiedad.toLowerCase().includes(q)));
+  const el=document.getElementById('reg-list');
+  if(!data.length){el.innerHTML='<div class="empty">Sin registros todavía</div>';return}
+  el.innerHTML=data.slice(0,100).map(r=>`
+    <div class="reg-row">
+      <div style="width:8px;height:8px;border-radius:50%;background:${PROP_C[r.propiedad]};flex-shrink:0;margin-right:12px;margin-top:3px"></div>
+      <div class="reg-info">
+        <div class="reg-prop">${propEmoji(r.propiedad)} ${r.propiedad}</div>
+        <div class="reg-cuenta">${r.cuenta}</div>
+        <div class="reg-fecha">${fmtFecha(r.fecha)}</div>
+      </div>
+      <div style="text-align:right;flex-shrink:0;margin-left:8px">
+        <div style="font-size:14px;font-weight:600;color:var(--text)">$${r.monto.toLocaleString('es')}</div>
+        <button style="background:none;border:none;cursor:pointer;color:var(--text3);font-size:15px;padding:4px 0 4px 10px" onclick="delReg(${r.id})">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+function delReg(id){
+  if(!confirm('¿Eliminar este registro?'))return;
+  recs=recs.filter(r=>r.id!==id);save();renderRegs();toast('Eliminado');
+}
+
+function renderList(){
+  document.getElementById('list-props').innerHTML=PROPS.map(p=>{
+    const c=recs.filter(r=>r.propiedad===p).length;
+    const total=recs.filter(r=>r.propiedad===p).reduce((s,r)=>s+r.monto,0);
+    return`<div class="listado-item"><div style="display:flex;align-items:center;gap:8px"><div style="width:10px;height:10px;border-radius:50%;background:${PROP_C[p]}"></div><span style="font-size:14px;color:var(--text)">${propEmoji(p)} ${p}</span></div><div style="text-align:right"><div style="font-size:12px;color:var(--text3)">${c} registros</div><div style="font-size:12px;font-weight:600;color:var(--text)">$${total.toLocaleString('es')}</div></div></div>`}).join('');
+  document.getElementById('list-cuentas').innerHTML=TODAS_CUENTAS.map((c,i)=>{
+    const cnt=recs.filter(r=>r.cuenta===c).length;
+    return`<div class="listado-item"><div style="display:flex;align-items:center;gap:8px"><div style="width:9px;height:9px;border-radius:2px;background:${CUENTAS_C[i%CUENTAS_C.length]}"></div><span style="font-size:13px;color:var(--text)">${c}</span></div><span style="font-size:12px;color:var(--text3);background:var(--bg3);padding:3px 10px;border-radius:8px">${cnt}</span></div>`}).join('');
+
+  const totalGen=recs.reduce((s,r)=>s+r.monto,0);
+  const months=[...new Set(recs.map(r=>r.fecha.slice(0,7)))];
+  const lastExport=localStorage.getItem('cp_last_export')||'Nunca';
+  document.getElementById('stats-general').innerHTML=`
+    <div class="stat-row"><div class="stat-label">Total registros</div><div class="stat-val">${recs.length}</div></div>
+    <div class="stat-row"><div class="stat-label">Meses con datos</div><div class="stat-val">${months.length}</div></div>
+    <div class="stat-row"><div class="stat-label">Gasto total histórico</div><div class="stat-val">$${totalGen.toLocaleString('es')}</div></div>
+    <div class="stat-row"><div class="stat-label">Último export</div><div class="stat-val" style="font-size:12px">${lastExport}</div></div>`;
+}
+
+function getMonths(){return[...new Set(recs.map(r=>r.fecha.slice(0,7)))].sort().reverse()}
+
+function initMonths(){
+  const sel=document.getElementById('d-month');
+  const months=getMonths();
+  if(!months.length){const m=new Date().toISOString().slice(0,7);sel.innerHTML=`<option value="${m}">${fmtMes(m)}</option>`;return}
+  const prev=sel.value;
+  sel.innerHTML=months.map(m=>`<option value="${m}">${fmtMes(m)}</option>`).join('');
+  if(prev&&months.includes(prev))sel.value=prev;
+}
+
+function renderDash(){
+  const mes=document.getElementById('d-month').value;
+  const prev=prevMonth(mes);
+  const allMes=recs.filter(r=>r.fecha.slice(0,7)===mes);
+  const allPrev=recs.filter(r=>r.fecha.slice(0,7)===prev);
+  const data=fprop(allMes);
+  const total=data.reduce((s,r)=>s+r.monto,0);
+  document.getElementById('d-total').textContent='$'+total.toLocaleString('es');
+  document.getElementById('d-label').textContent=dashProp==='all'?'Total del mes':`${propEmoji(dashProp)} ${dashProp}`;
+  document.getElementById('d-count').textContent=data.length+' pagos';
+  const propsToShow=dashProp==='all'?PROPS:[dashProp];
+  const byPropMes={};propsToShow.forEach(p=>byPropMes[p]=allMes.filter(r=>r.propiedad===p).reduce((s,r)=>s+r.monto,0));
+  document.getElementById('d-mini').innerHTML=propsToShow.map(p=>`<div class="mini-card" style="border-left:3px solid ${PROP_C[p]}"><div class="mini-lab">${propEmoji(p)} ${p}</div><div class="mini-val">$${(byPropMes[p]||0).toLocaleString('es')}</div></div>`).join('');
+  const byPropPrev={};propsToShow.forEach(p=>byPropPrev[p]=allPrev.filter(r=>r.propiedad===p).reduce((s,r)=>s+r.monto,0));
+  document.getElementById('d-variacion').innerHTML=propsToShow.map(p=>{
+    const cur=byPropMes[p]||0,prv=byPropPrev[p]||0;
+    let badge,arrow;
+    if(!prv){badge='var-flat';arrow='Sin datos previos';}
+    else{const pct=Math.round((cur-prv)/prv*100);if(pct>0){badge='var-up';arrow=`▲ ${pct}%`;}else if(pct<0){badge='var-down';arrow=`▼ ${Math.abs(pct)}%`;}else{badge='var-flat';arrow='Sin cambio';}}
+    return`<div class="var-row"><div style="font-size:13px;color:var(--text)">${propEmoji(p)} ${p}</div><div style="display:flex;align-items:center;gap:10px"><div style="font-size:13px;font-weight:600;color:var(--text)">$${cur.toLocaleString('es')}</div><div class="var-badge ${badge}">${arrow}</div></div></div>`}).join('');
+  const top3=[...data].sort((a,b)=>b.monto-a.monto).slice(0,3);
+  document.getElementById('d-top3').innerHTML=top3.length?top3.map((r,i)=>`<div class="top3-item"><div style="font-size:12px;font-weight:600;color:var(--text3);width:16px;text-align:center;flex-shrink:0">${i+1}</div><div style="width:6px;height:6px;border-radius:50%;background:${PROP_C[r.propiedad]};flex-shrink:0"></div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.cuenta}</div><div style="font-size:11px;color:var(--text3)">${propEmoji(r.propiedad)} ${r.propiedad} · ${fmtFecha(r.fecha)}</div></div><div style="font-size:13px;font-weight:600;color:var(--text);flex-shrink:0">$${r.monto.toLocaleString('es')}</div></div>`).join(''):'<div class="empty">Sin datos</div>';
+  const allMonths=getMonths();
+  const avgData=propsToShow.map(p=>{const tots=allMonths.map(m=>recs.filter(r=>r.propiedad===p&&r.fecha.slice(0,7)===m).reduce((s,r)=>s+r.monto,0)).filter(v=>v>0);return{p,avg:tots.length?Math.round(tots.reduce((a,b)=>a+b,0)/tots.length):0};});
+  const maxAvg=Math.max(...avgData.map(d=>d.avg),1);
+  document.getElementById('d-avg').innerHTML=avgData.map(({p,avg})=>`<div class="avg-row"><div style="font-size:12px;color:var(--text2);width:90px;flex-shrink:0">${propEmoji(p)} ${p}</div><div class="avg-track"><div class="avg-fill" style="width:${Math.round(avg/maxAvg*100)}%;background:${PROP_C[p]}"></div></div><div style="font-size:12px;font-weight:600;color:var(--text);width:65px;text-align:right;flex-shrink:0">$${Math.round(avg/1000)}k</div></div>`).join('');
+  const byCuenta={};data.forEach(r=>byCuenta[r.cuenta]=(byCuenta[r.cuenta]||0)+r.monto);
+  renderDonut(byCuenta);renderEvol(fprop(recs));renderStack(fprop(recs),propsToShow);renderLine();
+}
+
+function renderDonut(byCuenta){
+  dc('donut');
+  const labels=Object.keys(byCuenta),vals=Object.values(byCuenta);
+  const total=vals.reduce((a,b)=>a+b,0)||1;
+  const colors=labels.map((_,i)=>CUENTAS_C[i%CUENTAS_C.length]);
+  if(!labels.length){document.getElementById('l-donut').innerHTML='<div class="empty">Sin datos este mes</div>';return}
+  charts['donut']=new Chart(document.getElementById('c-donut'),{type:'doughnut',data:{labels,datasets:[{data:vals,backgroundColor:colors,borderWidth:2,borderColor:'rgba(255,255,255,0.6)'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:'58%'}});
+  document.getElementById('l-donut').innerHTML=labels.map((l,i)=>`<div style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--text2)"><div style="width:9px;height:9px;border-radius:2px;background:${colors[i]}"></div>${l} ${Math.round(vals[i]/total*100)}%</div>`).join('');
+}
+
+function renderEvol(fr){
+  dc('evol');
+  const months=[...new Set(fr.map(r=>r.fecha.slice(0,7)))].sort().slice(-6);
+  if(!months.length)return;
+  const tots=months.map(m=>fr.filter(r=>r.fecha.slice(0,7)===m).reduce((s,r)=>s+r.monto,0));
+  const labels=months.map(m=>new Date(+m.split('-')[0],+m.split('-')[1]-1).toLocaleString('es',{month:'short'}));
+  charts['evol']=new Chart(document.getElementById('c-evol'),{type:'bar',data:{labels,datasets:[{data:tots,backgroundColor:'#b5cef4',borderColor:'#1a5fb4',borderWidth:1.5,borderRadius:5,label:'Total'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>'$'+Math.round(v/1000)+'k',font:{size:11}},grid:{color:'rgba(0,0,0,0.05)'}},x:{ticks:{font:{size:11},autoSkip:false}}}}});
+}
+
+function renderStack(fr,propsToShow){
+  dc('stack');
+  const months=[...new Set(fr.map(r=>r.fecha.slice(0,7)))].sort().slice(-5);
+  if(!months.length)return;
+  const labels=months.map(m=>new Date(+m.split('-')[0],+m.split('-')[1]-1).toLocaleString('es',{month:'short'}));
+  const props=propsToShow||PROPS;
+  const datasets=props.map(p=>({label:p,data:months.map(m=>fr.filter(r=>r.propiedad===p&&r.fecha.slice(0,7)===m).reduce((s,r)=>s+r.monto,0)),backgroundColor:PROP_C[p]+'cc',borderColor:PROP_C[p],borderWidth:1,borderRadius:4}));
+  charts['stack']=new Chart(document.getElementById('c-stack'),{type:'bar',data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{stacked:false,ticks:{font:{size:11},autoSkip:false}},y:{ticks:{callback:v=>'$'+Math.round(v/1000)+'k',font:{size:11}},grid:{color:'rgba(0,0,0,0.05)'}}}}});
+  document.getElementById('l-stack').innerHTML=props.map(p=>`<div style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--text2)"><div style="width:9px;height:9px;border-radius:2px;background:${PROP_C[p]}"></div>${propEmoji(p)} ${p}</div>`).join('');
+}
+
+function renderLine(){
+  dc('line');
+  if(!selCuentas.size||!lineProps.size)return;
+  const months=[...new Set(recs.map(r=>r.fecha.slice(0,7)))].sort().slice(-6);
+  if(!months.length){document.getElementById('line-legend').innerHTML='<div class="empty" style="padding:12px 0">Sin datos todavía</div>';return}
+  const labels=months.map(m=>new Date(+m.split('-')[0],+m.split('-')[1]-1).toLocaleString('es',{month:'short'}));
+  const cuentasArr=[...selCuentas];
+  const propsArr=PROPS.filter(p=>lineProps.has(p));
+  const datasets=[];
+  propsArr.forEach(p=>{
+    cuentasArr.forEach((c,ci)=>{
+      const data=months.map(m=>{const f=recs.find(r=>r.propiedad===p&&r.cuenta===c&&r.fecha.slice(0,7)===m);return f?f.monto:null;});
+      if(data.every(v=>v===null))return;
+      datasets.push({label:`${p}|${c}`,data,borderColor:PROP_C[p],pointBackgroundColor:PROP_C[p],pointBorderColor:'#fff',pointBorderWidth:2,pointRadius:5,pointHoverRadius:7,borderWidth:2.5,borderDash:DASH_PATS[ci%DASH_PATS.length],tension:0.35,fill:false,spanGaps:false});
+    });
+  });
+  document.getElementById('line-legend').innerHTML=propsArr.map(p=>{
+    const rows=cuentasArr.map((c,ci)=>{
+      const vals=months.map(m=>{const f=recs.find(r=>r.propiedad===p&&r.cuenta===c&&r.fecha.slice(0,7)===m);return f?f.monto:null;});
+      const lastVal=vals.filter(v=>v!==null).pop();
+      const hasData=vals.some(v=>v!==null);
+      const dash=DASH_PATS[ci%DASH_PATS.length];
+      const lineStyle=hasData?(dash.length?`border-top:3px dashed ${PROP_C[p]};background:none`:`background:${PROP_C[p]}`):'background:var(--border)';
+      return`<div style="display:flex;align-items:center;justify-content:space-between;margin-left:18px;margin-top:5px"><div style="display:flex;align-items:center;gap:7px"><div style="width:20px;height:3px;flex-shrink:0;${lineStyle};border-radius:2px"></div><span style="font-size:11.5px;color:var(--text2)">${c}</span></div>${hasData?`<span style="font-size:12px;font-weight:600;color:var(--text)">$${lastVal.toLocaleString('es')}</span>`:`<span style="font-size:11px;color:var(--text3);font-style:italic">sin datos</span>`}</div>`;
+    }).join('');
+    return`<div style="margin-bottom:10px"><div style="display:flex;align-items:center;gap:7px"><div style="width:10px;height:10px;border-radius:50%;background:${PROP_C[p]};flex-shrink:0"></div><span style="font-size:12px;font-weight:600;color:var(--text)">${propEmoji(p)} ${p}</span></div>${rows}</div>`;
+  }).join('');
+  if(!datasets.length)return;
+  charts['line']=new Chart(document.getElementById('c-line'),{type:'line',data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>{const[p,c]=ctx.dataset.label.split('|');return`${propEmoji(p)} ${p} · ${c}: $${ctx.parsed.y.toLocaleString('es')}`}}}},scales:{y:{ticks:{callback:v=>'$'+Math.round(v/1000)+'k',font:{size:11}},grid:{color:'rgba(0,0,0,0.05)'},beginAtZero:true},x:{ticks:{font:{size:11},autoSkip:false},grid:{display:false}}},interaction:{mode:'index',intersect:false}}});
+}
+
+// guardar fecha del último export
+const _origExport=exportCSV;
+window.exportCSV=function(){
+  _origExport();
+  const now=new Date().toLocaleDateString('es',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  localStorage.setItem('cp_last_export',now);
+};
+
+document.getElementById('a-fecha').value=new Date().toISOString().split('T')[0];
+</script>
+</body>
+</html>
