@@ -163,10 +163,10 @@ select,input[type=number],input[type=date]{width:100%;padding:11px 13px;border-r
       <div class="field-label">Cuenta a pagar</div>
       <select id="a-cuenta">
         <option value="">Seleccionar cuenta...</option>
-        <option>UTE</option><option>ANTEL</option><option>CONECTA</option>
+        <option>UTE</option><option>ANTEL</option><option>MONTEVIDEO GAS</option>
         <option>GASTOS COMUNES</option><option>LIMPIEZA</option><option>MANTENIMIENTO</option>
         <option>TRIBUTOS DOMICILIARIOS</option><option>CONTRIBUCION INMOBILIARIA</option>
-        <option>IMPUESTO DE PRIMARIA</option><option>OTROS</option>
+        <option>DIRECTV</option><option>IMPUESTO DE PRIMARIA</option><option>OTROS</option>
       </select>
       <div class="field-label">Monto ($)</div>
       <input type="number" id="a-monto" placeholder="Ej: 1500" min="0" inputmode="decimal">
@@ -314,7 +314,7 @@ const PROP_C={'Garden Tower':'#1a5fb4','Bequem':'#1d7a4e','Young':'#c47d0a'};
 const PROP_CL={'Garden Tower':'#b5cef4','Bequem':'#9fe1cb','Young':'#fac775'};
 const CUENTAS_C=['#1a5fb4','#1d7a4e','#c47d0a','#c94a2a','#7f77dd','#0d7a6e','#d4537e','#639922','#888780','#5a3e9e'];
 const PROPS=['Garden Tower','Bequem','Young'];
-const TODAS_CUENTAS=['UTE','ANTEL','CONECTA','GASTOS COMUNES','LIMPIEZA','MANTENIMIENTO','TRIBUTOS DOMICILIARIOS','CONTRIBUCION INMOBILIARIA','IMPUESTO DE PRIMARIA','OTROS'];
+const TODAS_CUENTAS=['UTE','ANTEL','MONTEVIDEO GAS','GASTOS COMUNES','LIMPIEZA','MANTENIMIENTO','TRIBUTOS DOMICILIARIOS','CONTRIBUCION INMOBILIARIA','IMPUESTO DE PRIMARIA','DIRECTV','OTROS'];
 const DASH_PATS=[[],[6,3],[2,3],[6,3,2,3]];
 
 let recs=JSON.parse(localStorage.getItem('cp_recs')||'[]');
