@@ -129,6 +129,17 @@ select,input[type=number],input[type=date]{width:100%;padding:11px 13px;border-r
 .empty{text-align:center;color:var(--text3);font-size:13px;padding:30px 0}
 .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#1a3a6b;color:#fff;padding:10px 22px;border-radius:12px;font-size:13px;font-weight:500;z-index:100;opacity:0;transition:opacity 0.2s;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1}
+.currency-toggle{display:none;margin-top:14px;margin-bottom:2px}
+.currency-toggle.visible{display:block}
+.curr-label{font-size:12px;font-weight:500;color:var(--text2);margin-bottom:8px}
+.curr-opts{display:flex;gap:8px}
+.curr-btn{flex:1;padding:10px;border-radius:10px;border:1.5px solid var(--border2);background:var(--bg3);font-size:14px;font-weight:500;font-family:inherit;cursor:pointer;color:var(--text2);transition:all 0.15s}
+.curr-btn.sel-uy{background:var(--green-l);border-color:var(--green);color:var(--green)}
+.curr-btn.sel-us{background:#fff3e0;border-color:#e07b00;color:#a05800}
+.usd-badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:6px;background:#fff3e0;color:#a05800;border:1px solid #f0a030;vertical-align:middle;margin-left:4px;letter-spacing:0.03em}
+.usd-section{background:#fff8ee;border-radius:var(--r-lg);border:1px solid #f0c060;padding:13px 14px;margin-bottom:11px}
+.usd-section-title{font-size:10.5px;font-weight:700;color:#a05800;letter-spacing:0.07em;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.mini-card.usd{background:#fff8ee;border-color:#f0c060;border-left-color:#e07b00 !important}
 </style>
 </head>
 <body>
@@ -161,14 +172,21 @@ select,input[type=number],input[type=date]{width:100%;padding:11px 13px;border-r
         </button>
       </div>
       <div class="field-label">Cuenta a pagar</div>
-      <select id="a-cuenta">
+      <select id="a-cuenta" onchange="checkCurrToggle()">
         <option value="">Seleccionar cuenta...</option>
         <option>UTE</option><option>ANTEL</option><option>MONTEVIDEO GAS</option>
         <option>GASTOS COMUNES</option><option>LIMPIEZA</option><option>MANTENIMIENTO</option>
         <option>TRIBUTOS DOMICILIARIOS</option><option>CONTRIBUCION INMOBILIARIA</option>
         <option>DIRECTV</option><option>IMPUESTO DE PRIMARIA</option><option>OTROS</option>
       </select>
-      <div class="field-label">Monto ($)</div>
+      <div class="currency-toggle" id="curr-toggle">
+        <div class="curr-label">Moneda</div>
+        <div class="curr-opts">
+          <button class="curr-btn sel-uy" id="curr-uy" onclick="setCurr('UYU',this)">&#127482;&#127486; Pesos</button>
+          <button class="curr-btn" id="curr-us" onclick="setCurr('USD',this)">&#127482;&#127480; Dólares</button>
+        </div>
+      </div>
+      <div class="field-label" id="monto-label">Monto ($)</div>
       <input type="number" id="a-monto" placeholder="Ej: 1500" min="0" inputmode="decimal">
       <div class="field-label">Fecha</div>
       <input type="date" id="a-fecha">
@@ -248,6 +266,12 @@ select,input[type=number],input[type=date]{width:100%;padding:11px 13px;border-r
     <div class="mini-grid" id="d-mini"></div>
     <div class="card"><div class="card-title">Variación vs mes anterior</div><div id="d-variacion"></div></div>
     <div class="card"><div class="card-title">Top 3 gastos del mes</div><div id="d-top3"></div></div>
+    <div class="usd-section" id="d-usd-section" style="display:none">
+      <div class="usd-section-title">
+        <span style="font-size:14px">🇺🇸</span> Garden Tower · Gastos en dólares
+      </div>
+      <div id="d-usd-content"></div>
+    </div>
     <div class="card"><div class="card-title">Promedio mensual por propiedad</div><div id="d-avg"></div></div>
     <div class="card">
       <div class="card-title">Distribución por tipo de cuenta</div>
@@ -322,6 +346,23 @@ let selPropVal=null,regFilt='all',dashProp='all';
 let lineProps=new Set(['Garden Tower','Bequem','Young']);
 let selCuentas=new Set(['GASTOS COMUNES']);
 let charts={};
+let selCurr='UYU'; // 'UYU' o 'USD'
+
+function setCurr(c,el){
+  selCurr=c;
+  document.getElementById('curr-uy').className='curr-btn'+(c==='UYU'?' sel-uy':'');
+  document.getElementById('curr-us').className='curr-btn'+(c==='USD'?' sel-us':'');
+  document.getElementById('monto-label').textContent=c==='USD'?'Monto (USD)':'Monto ($)';
+  document.getElementById('a-monto').placeholder=c==='USD'?'Ej: 80':'Ej: 1500';
+}
+
+function checkCurrToggle(){
+  const prop=selPropVal;
+  const cuenta=document.getElementById('a-cuenta').value;
+  const show=(prop==='Garden Tower'&&(cuenta==='GASTOS COMUNES'||cuenta==='OTROS'));
+  document.getElementById('curr-toggle').classList.toggle('visible',show);
+  if(!show){selCurr='UYU';document.getElementById('curr-uy').className='curr-btn sel-uy';document.getElementById('curr-us').className='curr-btn';document.getElementById('monto-label').textContent='Monto ($)';document.getElementById('a-monto').placeholder='Ej: 1500';}
+}
 
 function save(){localStorage.setItem('cp_recs',JSON.stringify(recs))}
 function propEmoji(p){return p==='Garden Tower'?'🏖️':p==='Bequem'?'🏢':'🏠'}
@@ -393,6 +434,7 @@ function selProp(el){
   document.querySelectorAll('.prop-opt').forEach(p=>{p.className='prop-opt';p.querySelector('svg').style.display='none';});
   el.classList.add(el.dataset.cls);el.querySelector('svg').style.display='block';
   selPropVal=el.dataset.prop;
+  checkCurrToggle();
 }
 
 function go(sc,btn,title,sub){
@@ -417,12 +459,19 @@ function addReg(){
   if(!monto||monto<=0){toast('Ingresá un monto válido');return}
   const fecha=document.getElementById('a-fecha').value;
   if(!fecha){toast('Seleccioná una fecha');return}
-  recs.unshift({id:Date.now(),propiedad:selPropVal,cuenta,monto,fecha});
+  const moneda=(selPropVal==='Garden Tower'&&(cuenta==='GASTOS COMUNES'||cuenta==='OTROS'))?selCurr:'UYU';
+  recs.unshift({id:Date.now(),propiedad:selPropVal,cuenta,monto,fecha,moneda});
   save();toast('Pago registrado ✓');
   document.getElementById('a-cuenta').value='';
   document.getElementById('a-monto').value='';
   document.querySelectorAll('.prop-opt').forEach(p=>{p.className='prop-opt';p.querySelector('svg').style.display='none';});
   selPropVal=null;
+  selCurr='UYU';
+  document.getElementById('curr-uy').className='curr-btn sel-uy';
+  document.getElementById('curr-us').className='curr-btn';
+  document.getElementById('curr-toggle').classList.remove('visible');
+  document.getElementById('monto-label').textContent='Monto ($)';
+  document.getElementById('a-monto').placeholder='Ej: 1500';
 }
 
 function setFilt(el){document.querySelectorAll('.fc').forEach(f=>f.classList.remove('active'));el.classList.add('active');regFilt=el.dataset.f;renderRegs()}
@@ -454,19 +503,21 @@ function renderRegs(){
   let data=recs.filter(r=>(regFilt==='all'||r.propiedad===regFilt)&&(!q||r.cuenta.toLowerCase().includes(q)||r.propiedad.toLowerCase().includes(q)));
   const el=document.getElementById('reg-list');
   if(!data.length){el.innerHTML='<div class="empty">Sin registros todavía</div>';return}
-  el.innerHTML=data.slice(0,100).map(r=>`
+  el.innerHTML=data.slice(0,100).map(r=>{
+    const isUSD=r.moneda==='USD';
+    return`
     <div class="reg-row">
       <div style="width:8px;height:8px;border-radius:50%;background:${PROP_C[r.propiedad]};flex-shrink:0;margin-right:12px;margin-top:3px"></div>
       <div class="reg-info">
         <div class="reg-prop">${propEmoji(r.propiedad)} ${r.propiedad}</div>
-        <div class="reg-cuenta">${r.cuenta}</div>
+        <div class="reg-cuenta">${r.cuenta}${isUSD?'<span class="usd-badge">USD</span>':''}</div>
         <div class="reg-fecha">${fmtFecha(r.fecha)}</div>
       </div>
       <div style="text-align:right;flex-shrink:0;margin-left:8px">
-        <div style="font-size:14px;font-weight:600;color:var(--text)">$${r.monto.toLocaleString('es')}</div>
+        <div style="font-size:14px;font-weight:600;color:${isUSD?'#a05800':'var(--text)'}">${isUSD?'U$S':'$'}${r.monto.toLocaleString('es')}</div>
         <button style="background:none;border:none;cursor:pointer;color:var(--text3);font-size:15px;padding:4px 0 4px 10px" onclick="delReg(${r.id})">✕</button>
       </div>
-    </div>`).join('');
+    </div>`}).join('');
 }
 
 function delReg(id){
@@ -507,12 +558,13 @@ function initMonths(){
 function renderDash(){
   const mes=document.getElementById('d-month').value;
   const prev=prevMonth(mes);
-  const allMes=recs.filter(r=>r.fecha.slice(0,7)===mes);
-  const allPrev=recs.filter(r=>r.fecha.slice(0,7)===prev);
+  // Solo pesos para todos los cálculos
+  const allMes=recs.filter(r=>r.fecha.slice(0,7)===mes&&r.moneda!=='USD');
+  const allPrev=recs.filter(r=>r.fecha.slice(0,7)===prev&&r.moneda!=='USD');
   const data=fprop(allMes);
   const total=data.reduce((s,r)=>s+r.monto,0);
   document.getElementById('d-total').textContent='$'+total.toLocaleString('es');
-  document.getElementById('d-label').textContent=dashProp==='all'?'Total del mes':`${propEmoji(dashProp)} ${dashProp}`;
+  document.getElementById('d-label').textContent=dashProp==='all'?'Total del mes ($ pesos)':`${propEmoji(dashProp)} ${dashProp}`;
   document.getElementById('d-count').textContent=data.length+' pagos';
   const propsToShow=dashProp==='all'?PROPS:[dashProp];
   const byPropMes={};propsToShow.forEach(p=>byPropMes[p]=allMes.filter(r=>r.propiedad===p).reduce((s,r)=>s+r.monto,0));
@@ -527,11 +579,31 @@ function renderDash(){
   const top3=[...data].sort((a,b)=>b.monto-a.monto).slice(0,3);
   document.getElementById('d-top3').innerHTML=top3.length?top3.map((r,i)=>`<div class="top3-item"><div style="font-size:12px;font-weight:600;color:var(--text3);width:16px;text-align:center;flex-shrink:0">${i+1}</div><div style="width:6px;height:6px;border-radius:50%;background:${PROP_C[r.propiedad]};flex-shrink:0"></div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.cuenta}</div><div style="font-size:11px;color:var(--text3)">${propEmoji(r.propiedad)} ${r.propiedad} · ${fmtFecha(r.fecha)}</div></div><div style="font-size:13px;font-weight:600;color:var(--text);flex-shrink:0">$${r.monto.toLocaleString('es')}</div></div>`).join(''):'<div class="empty">Sin datos</div>';
   const allMonths=getMonths();
-  const avgData=propsToShow.map(p=>{const tots=allMonths.map(m=>recs.filter(r=>r.propiedad===p&&r.fecha.slice(0,7)===m).reduce((s,r)=>s+r.monto,0)).filter(v=>v>0);return{p,avg:tots.length?Math.round(tots.reduce((a,b)=>a+b,0)/tots.length):0};});
+  const avgData=propsToShow.map(p=>{const tots=allMonths.map(m=>recs.filter(r=>r.propiedad===p&&r.fecha.slice(0,7)===m&&r.moneda!=='USD').reduce((s,r)=>s+r.monto,0)).filter(v=>v>0);return{p,avg:tots.length?Math.round(tots.reduce((a,b)=>a+b,0)/tots.length):0};});
   const maxAvg=Math.max(...avgData.map(d=>d.avg),1);
   document.getElementById('d-avg').innerHTML=avgData.map(({p,avg})=>`<div class="avg-row"><div style="font-size:12px;color:var(--text2);width:90px;flex-shrink:0">${propEmoji(p)} ${p}</div><div class="avg-track"><div class="avg-fill" style="width:${Math.round(avg/maxAvg*100)}%;background:${PROP_C[p]}"></div></div><div style="font-size:12px;font-weight:600;color:var(--text);width:65px;text-align:right;flex-shrink:0">$${Math.round(avg/1000)}k</div></div>`).join('');
   const byCuenta={};data.forEach(r=>byCuenta[r.cuenta]=(byCuenta[r.cuenta]||0)+r.monto);
-  renderDonut(byCuenta);renderEvol(fprop(recs));renderStack(fprop(recs),propsToShow);renderLine();
+  renderDonut(byCuenta);renderEvol(fprop(recs.filter(r=>r.moneda!=='USD')));renderStack(fprop(recs.filter(r=>r.moneda!=='USD')),propsToShow);renderLine();
+
+  // ── Sección USD separada ─────────────────────────────────────
+  const showGT=dashProp==='all'||dashProp==='Garden Tower';
+  const usdMes=recs.filter(r=>r.fecha.slice(0,7)===mes&&r.moneda==='USD'&&r.propiedad==='Garden Tower');
+  const usdPrev=recs.filter(r=>r.fecha.slice(0,7)===prev&&r.moneda==='USD'&&r.propiedad==='Garden Tower');
+  const usdEl=document.getElementById('d-usd-section');
+  if(!showGT||!usdMes.length){usdEl.style.display='none';return;}
+  usdEl.style.display='block';
+  const usdTotal=usdMes.reduce((s,r)=>s+r.monto,0);
+  const usdTotalPrev=usdPrev.reduce((s,r)=>s+r.monto,0);
+  let usdVar='';
+  if(usdTotalPrev>0){const pct=Math.round((usdTotal-usdTotalPrev)/usdTotalPrev*100);usdVar=pct>0?`<span class="var-badge var-up" style="font-size:10px">▲ ${pct}%</span>`:pct<0?`<span class="var-badge var-down" style="font-size:10px">▼ ${Math.abs(pct)}%</span>`:`<span class="var-badge var-flat" style="font-size:10px">Sin cambio</span>`;}
+  const usdByCuenta={};usdMes.forEach(r=>usdByCuenta[r.cuenta]=(usdByCuenta[r.cuenta]||0)+r.monto);
+  document.getElementById('d-usd-content').innerHTML=`
+    <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:12px">
+      <div style="font-size:28px;font-weight:700;color:#a05800">U$S ${usdTotal.toLocaleString('es')}</div>
+      ${usdVar}
+    </div>
+    ${Object.entries(usdByCuenta).map(([c,m])=>`<div class="var-row" style="background:#fff3e0"><div style="font-size:13px;color:var(--text)">${c}</div><div style="font-size:13px;font-weight:600;color:#a05800">U$S ${m.toLocaleString('es')}</div></div>`).join('')}
+    <div style="font-size:11px;color:#a05800;margin-top:8px;opacity:0.7">${usdMes.length} pago${usdMes.length!==1?'s':''} · No incluido en totales en pesos</div>`;
 }
 
 function renderDonut(byCuenta){
@@ -575,14 +647,20 @@ function renderLine(){
   const datasets=[];
   propsArr.forEach(p=>{
     cuentasArr.forEach((c,ci)=>{
-      const data=months.map(m=>{const f=recs.find(r=>r.propiedad===p&&r.cuenta===c&&r.fecha.slice(0,7)===m);return f?f.monto:null;});
+      const data=months.map(m=>{
+        const found=recs.filter(r=>r.propiedad===p&&r.cuenta===c&&r.fecha.slice(0,7)===m&&r.moneda!=='USD');
+        return found.length?found.reduce((s,r)=>s+r.monto,0):null;
+      });
       if(data.every(v=>v===null))return;
       datasets.push({label:`${p}|${c}`,data,borderColor:PROP_C[p],pointBackgroundColor:PROP_C[p],pointBorderColor:'#fff',pointBorderWidth:2,pointRadius:5,pointHoverRadius:7,borderWidth:2.5,borderDash:DASH_PATS[ci%DASH_PATS.length],tension:0.35,fill:false,spanGaps:false});
     });
   });
   document.getElementById('line-legend').innerHTML=propsArr.map(p=>{
     const rows=cuentasArr.map((c,ci)=>{
-      const vals=months.map(m=>{const f=recs.find(r=>r.propiedad===p&&r.cuenta===c&&r.fecha.slice(0,7)===m);return f?f.monto:null;});
+      const vals=months.map(m=>{
+        const found=recs.filter(r=>r.propiedad===p&&r.cuenta===c&&r.fecha.slice(0,7)===m&&r.moneda!=='USD');
+        return found.length?found.reduce((s,r)=>s+r.monto,0):null;
+      });
       const lastVal=vals.filter(v=>v!==null).pop();
       const hasData=vals.some(v=>v!==null);
       const dash=DASH_PATS[ci%DASH_PATS.length];
